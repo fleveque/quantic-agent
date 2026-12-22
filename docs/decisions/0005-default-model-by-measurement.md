@@ -104,6 +104,22 @@ it looked Microsoft up every time, and the 9B never did.
 4. A larger model doesn't fix what no check sees: both wrote false growth comparisons with no figure
    in them, and the 27B's Catalan still has mistakes a reader sees (design open question 12).
 
+## Update, 2026-12-22: Qwen4, thinking a little, becomes the default
+
+Qwen4's only open model so far is a mixture of experts, 35B-A3B
+([benchmarks](../benchmarks/2026-12-22-qwen4/README.md)). With thinking off, as the agent had always
+run, it was no better than the 27B: 4 Week Aheads of 5 published against 5 of 5. At its `low` level it
+published 10 of 10 on a week of about 40 companies, and 45 of 45 versions of the daily posts.
+
+1. **`qwen4:35b-a3b-q4_K_M` with `--think low` is the default.** Its posts say more, and its Catalan
+   is better, though both still have mistakes a reader sees. That it makes fewer isn't shown.
+2. **The level goes with the model.** Unless `--think` / `QUANTIC_THINK` is set, any other model runs
+   with thinking off: a run resumed on the 27B keeps the 27B, which reads any level as "on" and took
+   173s for the prose alone.
+3. **It needs Ollama 0.40.21** and about 37GB of disk; half of it runs from system RAM. A Week Ahead
+   took 172–255s, inside the 600s deadline.
+4. The 27B stays a flag away: `--model hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S`.
+
 ## Consequences
 
 - Milestone 8's budgets (design §3.2) start from the 9B's numbers: about 4,400–5,000 prompt tokens and

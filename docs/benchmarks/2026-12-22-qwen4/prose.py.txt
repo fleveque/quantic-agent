@@ -1,0 +1,40 @@
+"""One saved week's data -> English prose + Catalan, per config. usage: prose.py LABEL N"""
+import asyncio, json, sys, time, pathlib
+from quantic_agent import llm, store, weekahead
+R=pathlib.Path.home()/".cache/qwen4-trial/results"
+Q4=("http://127.0.0.1:11500","qwen4:35b-a3b-q4_K_M"); Q38=("http://127.0.0.1:11434","hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S")
+REC=dict(temperature=0.7,top_p=0.8,top_k=20,min_p=0.0,presence_penalty=1.5)
+C={"q4-off":(Q4,False,{}),"q4-off-rec":(Q4,False,REC),"q4-low":(Q4,"low",{}),"q4-high":(Q4,"high",{}),
+   "q38-off":(Q38,False,{}),"q38-think":(Q38,True,{})}
+class Client(llm.Client):
+    think=False; extra={}
+    async def _call(self, method, path, reply, body=None):
+        if path!="/api/chat": return await super()._call(method,path,reply,body)
+        p=body.model_dump(mode="json",exclude_none=True); p["think"]=self.think
+        p["options"]={**p.get("options",{}),**self.extra}
+        r=await self._http.request(method,path,json=p)
+        if r.status_code!=200: raise RuntimeError(r.text[:300])
+        return reply.model_validate_json(r.content)
+async def main(label,n):
+    (url,model),think,extra=C[label]
+    with store.Store(R/"qwen4.db") as db: run=db.run(1)
+    week=weekahead.week_of(run); data=weekahead.gather(week,run.calls)
+    opt=llm.Options(num_ctx=32768)
+    async with Client(url,model) as c:
+        c.think=think; c.extra=extra
+        await c.chat([llm.Message(role="user",content="Say hi")],options=opt)  # load outside the timing
+        with open(R/"prose.jsonl","a") as out:
+            for i in range(n):
+                t=time.monotonic(); row={"config":label,"i":i}
+                try:
+                    async with asyncio.timeout(600):
+                        w=await weekahead.write(c,week,data,options=opt)
+                        row|={"ok":not w.findings,"attempts":w.attempts,"write_s":round(time.monotonic()-t,1),
+                              "findings":[f.text for f in w.findings],"en":w.prose.model_dump()}
+                        if not w.findings:
+                            t=time.monotonic(); tr=await weekahead.translate(c,w.prose,"ca",options=opt)
+                            row|={"ca_s":round(time.monotonic()-t,1),"ca_problems":tr.problems,"ca":tr.prose and tr.prose.model_dump()}
+                except Exception as e: row|={"ok":False,"error":f"{type(e).__name__}: {e}"[:300]}
+                out.write(json.dumps(row,ensure_ascii=False)+"\n"); out.flush()
+                print({k:v for k,v in row.items() if k not in("en","ca")},flush=True)
+asyncio.run(main(sys.argv[1],int(sys.argv[2])))

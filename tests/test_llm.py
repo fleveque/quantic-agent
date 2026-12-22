@@ -281,6 +281,19 @@ async def test_chat_reads_a_tool_call(ollama: FakeOllama) -> None:
     assert sent["messages"] == [{"role": "user", "content": "next 10 days?"}]
 
 
+async def test_a_chat_thinks_as_its_client_does_unless_told(ollama: FakeOllama) -> None:
+    ollama.replies["/api/chat"] = Reply(fixture("chat-tool-call.json"))
+    messages = [llm.Message(role="user", content="next 10 days?")]
+
+    async with llm.Client(ollama.url, "m", think="low") as client:
+        await client.chat(messages)
+        await client.chat(messages, think=False)
+    async with llm.Client(ollama.url, "m") as client:
+        await client.chat(messages)
+
+    assert [body.get("think", "not sent") for body in ollama.bodies] == ["low", False, "not sent"]
+
+
 async def test_chat_sends_a_tool_result_back(ollama: FakeOllama) -> None:
     ollama.replies["/api/chat"] = Reply(fixture("chat-tool-answer.json"))
     asked = llm.Message(

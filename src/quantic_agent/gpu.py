@@ -17,7 +17,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 # How much video memory, in MiB, others may hold for a run to start. The
-# desktop alone held about 1.2 to 2.2GB; the 27B wants about 14GB of 16.
+# desktop alone held about 1.2 to 2.2GB; the default model takes about 13GB of 16.
 DEFAULT_MAX_OTHERS = 4096
 
 _GPUS = ["--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"]

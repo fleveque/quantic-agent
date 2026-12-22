@@ -79,6 +79,12 @@ def _from_nanoseconds(value: object) -> object:
 Nanoseconds = Annotated[timedelta, BeforeValidator(_from_nanoseconds)]
 
 
+# Whether a thinking model reasons before it answers: not at all (False), as
+# its own default does (True), or at a level, for models that have them
+# (Qwen4). A model with no levels reads one as Ollama decides.
+type Think = bool | Literal["low", "medium", "high"]
+
+
 class Options(BaseModel):
     """Ollama's per-request knobs. None means "not set": the key isn't sent.
 
@@ -186,7 +192,7 @@ class _ChatBody(BaseModel):
     messages: Sequence[Message]
     tools: Sequence[ToolDef] | None = None
     stream: bool = False  # sent, as for /api/generate
-    think: bool | None = None
+    think: Think | None = None
     format: dict[str, Any] | None = None
     options: Options | None = None
 
@@ -308,13 +314,19 @@ class Client:
     one GPU that is one: concurrent runs take turns
     at the model, and spend their waits on everything else. Requests that
     don't touch the model (version, models, running) never wait.
+
+    think is what every chat sends unless the call says otherwise: how much a
+    model reasons goes with the model, so it is chosen where the model is.
     """
 
-    def __init__(self, base_url: str, model: str, *, slots: int = 1) -> None:
+    def __init__(
+        self, base_url: str, model: str, *, slots: int = 1, think: Think | None = None
+    ) -> None:
         # OLLAMA_HOST is conventionally "host:port", which isn't a URL.
         if "://" not in base_url:
             base_url = "http://" + base_url
         self._model = model
+        self._think: Think | None = think
         # timeout=None: no limit of httpx's own (its default is 5 seconds, a
         # sixth of a cold model load). How long a call may take is decided by
         # whoever awaits it.
@@ -352,7 +364,7 @@ class Client:
         messages: Sequence[Message],
         *,
         tools: Sequence[ToolDef] | None = None,
-        think: bool | None = None,
+        think: Think | None = None,
         format: dict[str, Any] | None = None,
         options: Options | None = None,
     ) -> ChatResponse:
@@ -368,7 +380,7 @@ class Client:
             model=self._model,
             messages=messages,
             tools=tools,
-            think=think,
+            think=self._think if think is None else think,
             format=format,
             options=options,
         )

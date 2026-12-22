@@ -860,7 +860,7 @@ async def write(
     ready: dict[str, Version] = {}
     tokens = 0
     for attempt in range(1, attempts + 1):
-        resp = await model.chat(messages, think=False, format=VERSIONS_FORMAT, options=options)
+        resp = await model.chat(messages, format=VERSIONS_FORMAT, options=options)
         tokens += resp.prompt_eval_count + resp.eval_count
         try:
             texts = [

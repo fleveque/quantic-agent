@@ -24,7 +24,7 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from quantic_agent import agent, llm
-from quantic_agent.cli import cancel_on_sigterm
+from quantic_agent.cli import THINK, cancel_on_sigterm
 from quantic_agent.tools import (
     DIVIDEND_CALENDAR,
     GET_STOCK,
@@ -34,7 +34,7 @@ from quantic_agent.tools import (
     Tool,
 )
 
-DEFAULT_MODELS = "qwen3.5:9b,qwen3.6:35b,hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S"
+DEFAULT_MODELS = "qwen4:35b-a3b-q4_K_M,qwen3.5:9b,hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S"
 DEFAULT_TIMEOUT = 600.0
 ALLOWED: list[Tool[Any]] = [DIVIDEND_CALENDAR, GET_STOCK]
 
@@ -97,6 +97,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--models", default=DEFAULT_MODELS, help="comma-separated models to evaluate"
     )
+    parser.add_argument(
+        "--think",
+        choices=THINK,
+        default="off",
+        help="how much the models reason before each reply (default: %(default)s)",
+    )
     parser.add_argument("--repeat", type=int, default=5, help="runs per case per model")
     parser.add_argument(
         "--timeout",
@@ -121,7 +127,7 @@ async def _run(args: argparse.Namespace) -> int:
     cases = load_cases()
     scores: list[Score] = []
     for name in [m.strip() for m in args.models.split(",") if m.strip()]:
-        async with llm.Client(args.ollama, name) as model:
+        async with llm.Client(args.ollama, name, think=THINK[args.think]) as model:
             try:
                 scores.append(await evaluate(model, cases, args.repeat, args.timeout or None))
             except (llm.LLMError, TimeoutError) as err:
@@ -149,7 +155,6 @@ async def evaluate(
                 resp = await model.chat(
                     researcher.first_messages(case.question),
                     tools=researcher.tool_defs(),
-                    think=False,
                 )
             outcome = judge(case, resp.message)
             score.outcomes.append(outcome)

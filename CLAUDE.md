@@ -83,6 +83,10 @@ starting point here.
   (evaltools 48/50 vs 45/50; provenance 12/15 vs 8/15). 14GB, 86% on the GPU, 102–174s per Week
   Ahead; `--timeout` default 600s. The author: background work can be slow. Prompt rewordings for
   "two" made it worse and weren't merged.
+- **Default model, 2026-12-22** (branch `think-setting`, decision 0005's second update):
+  `qwen4:35b-a3b-q4_K_M` with `--think low` replaces the 27B (`docs/benchmarks/2026-12-22-qwen4/`):
+  10/10 Week Aheads on a 40-company week, 172–255s; 45/45 daily versions. With thinking off it was no
+  better. Needs Ollama 0.40.21. `cli._client` picks the level by model, so a resumed 27B run stays off.
 - **The Week Ahead's new data, 2026-10-14** (branch `week-ahead-new-data`, ADR 0013's update), after
   quantic#490/#491: `dividend_rate`, `currency`, `dividend_yield` (the calendar's percentage / 100,
   `check_data(percentages=...)`), `pay_date`; `earnings` (the week only) and `dividend_changes` (7
@@ -343,7 +347,8 @@ starting point here.
 
 - `stream` must be sent as `false` explicitly; the server streams by default.
 - `num_ctx` defaults to 4096 whatever the model supports; longer prompts are truncated.
-- Qwen3.5+ are thinking models: send `think:false`. Reasoning text never enters a draft.
+- Qwen3.5+ are thinking models: `think` is always sent: `low` for the default model, `false` for
+  others, unless `--think`/`QUANTIC_THINK` says otherwise (Qwen3.8 reads any level as on). Reasoning text never enters a draft.
 - The prefix cache reports cached tokens as processed; benchmarks need a unique prompt prefix.
 - Model names resolve case-insensitively; compare them case-insensitively.
 - `hf.co/{user}/{repo}:{QUANT}` pulls any Hub GGUF. Per-model version floors are undocumented.
