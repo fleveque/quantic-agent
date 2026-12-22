@@ -34,7 +34,7 @@ from quantic_agent.tools import (
     Tool,
 )
 
-DEFAULT_MODELS = "qwen3.5:9b,qwen3.6:35b,hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S"
+DEFAULT_MODELS = "qwen4:35b-a3b-q4_K_M,qwen3.5:9b,hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S"
 DEFAULT_TIMEOUT = 600.0
 ALLOWED: list[Tool[Any]] = [DIVIDEND_CALENDAR, GET_STOCK]
 

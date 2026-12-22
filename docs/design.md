@@ -534,7 +534,7 @@ The examples each company's writer saw are recorded with the run (`post_examples
 | Concern | Choice | Reasoning |
 |---|---|---|
 | Inference server | Ollama | Three model tiers behind one endpoint with load/unload on demand, embeddings on the same server, and per-model capability metadata. `llama.cpp` stays the escape hatch ([llm-kit](https://github.com/fleveque/llm-kit)) with explicit triggers — [decision 0004](decisions/0004-ollama-now-llama-cpp-on-a-trigger.md). |
-| Default model | Qwen3.8-27B `UD-IQ3_S` (14GB at 32K, 86% on GPU) | Chosen on the agent's own work ([decision 0005](decisions/0005-default-model-by-measurement.md), update of 2026-10-09): 20 of 20 Week Aheads against about 7 in 10 for the 9B, and better research. Slower, which background work can afford. Qwen3.5-9B Q4_K_M (6.6GB, about 80 generated tokens/second) stays one flag away. |
+| Default model | Qwen4-35B-A3B Q4_K_M, `--think low` (MoE, about half on GPU) | Chosen on the agent's own work ([decision 0005](decisions/0005-default-model-by-measurement.md), update of 2026-12-22): 10 of 10 Week Aheads on a 40-company week, 45 of 45 daily post versions, richer prose. Qwen3.8-27B `UD-IQ3_S`, the default from 2026-10-09, stays one flag away. |
 | Candidates | `qwen3.6:35b` (MoE) | Writes at ~70 tokens/second even with 44% of itself in system RAM. Not measured on the agent's work yet. |
 | Fast model | Qwen3.5-4B (3.4GB) | Mechanical passes — data-QA triage, classification — where a 9B is overkill. |
 | Embeddings | `qwen3-embedding:0.6b` via Ollama | Chosen over `nomic-embed-text` by measurement at milestone 10 ([decision 0012](decisions/0012-style-memory.md)): 10 of 12 against 8, 2.4GB of VRAM. |
@@ -548,8 +548,8 @@ The examples each company's writer saw are recorded with the run (`post_examples
 | HTTP and validation | `httpx`, Pydantic | Decision 0007. Pydantic validates what crosses a boundary, where Go decoded into structs. |
 
 **Thinking models.** The Qwen3.5-era models run a reasoning pass before answering, returned in a
-separate `thinking` field. Every request says how much to: `--think` / `QUANTIC_THINK`, `off` unless
-changed, or a level (`low`, `high`) for models that have them, such as Qwen4. Reasoning text is not a
+separate `thinking` field. Every request says how much to: `--think` / `QUANTIC_THINK`; unless
+set, `low` for the default model and `off` for any other. Reasoning text is not a
 source: it never enters the manifest, never reaches a draft, and is not something N1 could validate
 even in principle.
 It is also expensive — a thinking reply spends its token budget on reasoning first, so a truncated

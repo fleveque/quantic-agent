@@ -20,6 +20,7 @@ in the [runbook](../target-machine.md#5-run-the-benchmark).
 | [`2026-10-09-models/`](2026-10-09-models/README.md) | Why the default became Qwen3.8-27B: 40 Week Aheads by the 9B, 20 by the 27B; three prose prompts, 20 writings each; research and `quantic-evaltools` for both, every answer read | `qwen3.5:9b`, Qwen3.8-27B `UD-IQ3_S`, live quantic.finance data |
 | [`2026-10-14-week-ahead-data/`](2026-10-14-week-ahead-data/README.md) | The Week Ahead with the dividend's rate and yield, raises and cuts, and earnings: 3 runs end to end, every file through Quantic's own build checks, the prose read | Qwen3.8-27B `UD-IQ3_S`, live quantic.finance data |
 | [`2026-10-28-x-posts/`](2026-10-28-x-posts/README.md) | X posts from Quantic's data, an experiment: the model researching vs code gathering; a claim verifier measured on 95 and 96 blind-labelled posts; posts with a link chosen by code; one company (Nike) written catchier, three ways; what the data showed | Qwen3.8-27B `UD-IQ3_S`, live quantic.finance data |
+| [`2026-12-22-qwen4/`](2026-12-22-qwen4/README.md) | Why the default became Qwen4-35B-A3B thinking `low`: speed, the prose six ways, Week Aheads and daily posts end to end | Qwen4-35B-A3B Q4_K_M, Qwen3.8-27B `UD-IQ3_S`, **Ollama 0.40.25**, live quantic.finance data |
 
 Common to both: RTX 4070 Ti Super 16GB (driver 610.57.04), Ryzen 7 7800X3D, 64GB RAM, Ollama 0.34.4,
 flash attention on, one parallel slot. The desktop was in normal use, holding about 1.2GB of VRAM

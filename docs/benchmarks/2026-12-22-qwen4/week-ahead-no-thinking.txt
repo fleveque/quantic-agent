@@ -1,0 +1,10 @@
+qwen38 run 1 exit 0 203s files=7 prose written in 1 attempt
+qwen38 run 2 exit 0 118s files=7 prose written in 2 attempt
+qwen38 run 3 exit 0 113s files=7 prose written in 1 attempt
+qwen38 run 4 exit 0 103s files=7 prose written in 1 attempt
+qwen38 run 5 exit 0 105s files=7 prose written in 1 attempt
+qwen4 run 1 exit 0 142s files=7 prose written in 2 attempt
+qwen4 run 2 exit 4 95s files=0 prose written in 3 attempt
+qwen4 run 3 exit 0 122s files=7 prose written in 1 attempt
+qwen4 run 4 exit 0 109s files=7 prose written in 2 attempt
+qwen4 run 5 exit 0 102s files=7 prose written in 1 attempt

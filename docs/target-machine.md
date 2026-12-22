@@ -19,7 +19,7 @@ benchmark (sections 4–6), the tool-call evaluation (section 7), the run histor
 - **NVIDIA driver.** `nvidia-smi` should list the 4070 Ti Super. Without it Ollama runs on the CPU
   and every measurement below is meaningless.
 - **Ollama, current.** Per-model minimum versions are undocumented, and 0.24.0 refused Qwen3.5 with
-  `412: requires a newer version of Ollama`. 0.34.4 is known good.
+  `412: requires a newer version of Ollama`. 0.40.25 is known good; the default model needs 0.40.21.
 
   ```sh
   curl -fsSL https://ollama.com/install.sh | sh    # installs or upgrades in place, keeps models
@@ -49,14 +49,15 @@ cd quantic-agent-go
 go test ./...
 ```
 
-## 3. Pull the candidate models (~34GB)
+## 3. Pull the candidate models (~72GB)
 
-The agent never downloads models itself. That's deliberate: these are 6–14GB each, and model choice is
+The agent never downloads models itself. That's deliberate: these are 6–37GB each, and model choice is
 explicit configuration, so pulling is an explicit step.
 
 ```sh
-ollama pull hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S      # 13.0 GB — the default, ~3.45 bits/weight
-ollama pull qwen3.5:9b                                   # 6.6 GB  — the previous default, fast
+ollama pull qwen4:35b-a3b-q4_K_M                         # 37 GB   — the default; Ollama 0.40.21 or later
+ollama pull hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S      # 13.0 GB — the previous default, ~3.45 bits/weight
+ollama pull qwen3.5:9b                                   # 6.6 GB  — the first default, fast
 ollama pull hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL    # 14.1 GB — quality step, less room for context
 ollama pull qwen3-embedding:0.6b                         # 0.6 GB  — style memory's embeddings
 ollama pull nomic-embed-text                             # 0.3 GB  — only to compare (quantic-evalrecall)
@@ -78,8 +79,8 @@ Each line ends with the model's **capabilities**. Two matter:
   from the chat template embedded in the GGUF rather than from its own library metadata, so this is
   not guaranteed. If it's missing, note it: milestone 5 would then use structured-output parsing,
   which the design already treats as the reliable floor.
-- `thinking` — the agent sends `think:false` unless `--think` / `QUANTIC_THINK` says otherwise; this
-  says whether that's doing anything.
+- `thinking` — the agent sends `think:"low"` to the default model and `think:false` to others,
+  unless `--think` / `QUANTIC_THINK` says otherwise; this says whether that's doing anything.
 
 `--check` exits 1 if the selected model isn't pulled. Names match case-insensitively, the way Ollama
 resolves them.
