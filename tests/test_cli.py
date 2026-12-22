@@ -824,6 +824,47 @@ def test_week_ahead_writes_every_locale(
     ]
 
 
+@pytest.mark.parametrize(
+    ("env", "flag", "want"),
+    [
+        (None, [], False),
+        ("low", [], "low"),
+        ("low", ["--think", "high"], "high"),
+        (None, ["--think", "on"], True),
+    ],
+)
+def test_think_reaches_every_request_of_a_week_ahead(
+    env: str | None,
+    flag: list[str],
+    want: bool | str,
+    ollama: FakeOllama,
+    quantic_mcp: FakeMCP,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    week_ahead_servers(ollama, quantic_mcp, monkeypatch)
+    if env is not None:
+        monkeypatch.setenv("QUANTIC_THINK", env)
+
+    args = ["--ollama", ollama.url, "--mcp", quantic_mcp.url, "--week-ahead"]
+    assert main([*args, "--out", str(tmp_path), *flag]) == 0
+
+    # Two of research, the writer, and six translators.
+    assert [body["think"] for body in ollama.bodies] == [want] * 9
+
+
+def test_an_unknown_think_level_is_refused_from_the_environment_too(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("QUANTIC_THINK", "hard")
+
+    with pytest.raises(SystemExit) as stopped:
+        main(["--runs"])
+
+    assert stopped.value.code == 2
+    assert "'hard' is not one of off, on, low, medium, high" in capsys.readouterr().err
+
+
 def test_the_writer_and_translators_are_asked_for_the_prose_format(
     ollama: FakeOllama, quantic_mcp: FakeMCP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

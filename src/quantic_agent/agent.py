@@ -32,7 +32,6 @@ class Model(Protocol):
         messages: Sequence[llm.Message],
         *,
         tools: Sequence[llm.ToolDef] | None = None,
-        think: bool | None = None,
         format: dict[str, Any] | None = None,
         options: llm.Options | None = None,
     ) -> llm.ChatResponse: ...
@@ -175,9 +174,7 @@ class Researcher:
             if gathered.tokens >= self.budget.tokens:
                 gathered.exhausted = Limit.TOKENS
                 return
-            resp = await self.model.chat(
-                messages, tools=definitions, think=False, options=self.options
-            )
+            resp = await self.model.chat(messages, tools=definitions, options=self.options)
             gathered.tokens += resp.prompt_eval_count + resp.eval_count
             if not resp.message.tool_calls:
                 return
@@ -361,7 +358,7 @@ class Writer:
     async def write(self, question: str, research: Research) -> Draft:
         """Answers question from what research gathered."""
         messages = write_messages(question, self.today, research, self.examples)
-        resp = await self.model.chat(messages, think=False, options=self.options)
+        resp = await self.model.chat(messages, options=self.options)
         tokens = resp.prompt_eval_count + resp.eval_count
         if not resp.message.content.strip():
             raise NothingWrittenError(tokens)

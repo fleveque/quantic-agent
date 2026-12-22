@@ -78,7 +78,8 @@ Each line ends with the model's **capabilities**. Two matter:
   from the chat template embedded in the GGUF rather than from its own library metadata, so this is
   not guaranteed. If it's missing, note it: milestone 5 would then use structured-output parsing,
   which the design already treats as the reliable floor.
-- `thinking` — the agent always sends `think:false`; this says whether that's doing anything.
+- `thinking` — the agent sends `think:false` unless `--think` / `QUANTIC_THINK` says otherwise; this
+  says whether that's doing anything.
 
 `--check` exits 1 if the selected model isn't pulled. Names match case-insensitively, the way Ollama
 resolves them.

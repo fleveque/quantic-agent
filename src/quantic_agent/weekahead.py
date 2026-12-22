@@ -608,7 +608,7 @@ async def write(
     ]
     tokens = 0
     for attempt in range(1, attempts + 1):
-        resp = await model.chat(messages, think=False, format=PROSE_FORMAT, options=options)
+        resp = await model.chat(messages, format=PROSE_FORMAT, options=options)
         tokens += resp.prompt_eval_count + resp.eval_count
         prose = _prose(resp, tokens)
         findings = check_prose(prose, names(data))
@@ -716,7 +716,7 @@ async def translate(
     ]
     tokens = 0
     for attempt in range(1, attempts + 1):
-        resp = await model.chat(messages, think=False, format=PROSE_FORMAT, options=options)
+        resp = await model.chat(messages, format=PROSE_FORMAT, options=options)
         tokens += resp.prompt_eval_count + resp.eval_count
         raw = resp.message.content
         try:

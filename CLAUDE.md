@@ -343,7 +343,8 @@ starting point here.
 
 - `stream` must be sent as `false` explicitly; the server streams by default.
 - `num_ctx` defaults to 4096 whatever the model supports; longer prompts are truncated.
-- Qwen3.5+ are thinking models: send `think:false`. Reasoning text never enters a draft.
+- Qwen3.5+ are thinking models: `think` is always sent, `false` unless `--think`/`QUANTIC_THINK` says
+  otherwise (Qwen4 takes levels: `low`, `high`). Reasoning text never enters a draft.
 - The prefix cache reports cached tokens as processed; benchmarks need a unique prompt prefix.
 - Model names resolve case-insensitively; compare them case-insensitively.
 - `hf.co/{user}/{repo}:{QUANT}` pulls any Hub GGUF. Per-model version floors are undocumented.

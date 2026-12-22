@@ -72,6 +72,16 @@ from quantic_agent.tools import DIVIDEND_CALENDAR, GET_STOCK, Tool
 # variable first and nothing is baked in.
 DEFAULT_MODEL = "hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ3_S"
 
+# How much the model reasons before each reply, by the names --think takes.
+THINK: dict[str, llm.Think] = {
+    "off": False,
+    "on": True,
+    "low": "low",
+    "medium": "medium",
+    "high": "high",
+}
+DEFAULT_THINK = "off"
+
 # Exit statuses, as documented at the top of this file. 2 is argparse's.
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -99,6 +109,14 @@ DEFAULT_NUM_CTX = 32768
 # measurement (lesson 10), and how many approved answers a writer is shown.
 DEFAULT_EMBED_MODEL = "qwen3-embedding:0.6b"
 EXAMPLES = 2
+
+
+def _think(value: str) -> llm.Think:
+    """--think's value. A type, not choices: argparse checks a default taken
+    from the environment against the first, never against the second."""
+    if value not in THINK:
+        raise argparse.ArgumentTypeError(f"{value!r} is not one of {', '.join(THINK)}")
+    return THINK[value]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -193,6 +211,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--model",
         default=os.environ.get("QUANTIC_MODEL") or DEFAULT_MODEL,
         help="model to generate with (default: $QUANTIC_MODEL, else %(default)s)",
+    )
+    parser.add_argument(
+        "--think",
+        type=_think,
+        default=os.environ.get("QUANTIC_THINK") or DEFAULT_THINK,
+        metavar="LEVEL",
+        help=f"how much the model reasons before each reply: {', '.join(THINK)} "
+        f"(default: $QUANTIC_THINK, else {DEFAULT_THINK})",
     )
     parser.add_argument(
         "--mcp",
@@ -338,21 +364,21 @@ async def _run(args: argparse.Namespace) -> int:
             )
             # A resumed run goes on with the model it started with, which is
             # the one its record names.
-            async with llm.Client(args.ollama, run.model) as client:
+            async with llm.Client(args.ollama, run.model, think=args.think) as client:
                 if run.kind == weekahead.KIND:
                     return await _week_ahead(client, db, args, _pace(), run=run)
                 return await _research(client, db, args, _pace(), run=run)
     if args.week_ahead:
         with store.Store(args.db) as db:
-            async with llm.Client(args.ollama, args.model) as client:
+            async with llm.Client(args.ollama, args.model, think=args.think) as client:
                 return await _week_ahead(client, db, args, _pace())
     if args.research is not None:
         with store.Store(args.db) as db:
-            async with llm.Client(args.ollama, args.model) as client:
+            async with llm.Client(args.ollama, args.model, think=args.think) as client:
                 return await _research_all(client, db, args)
     if args.approve is not None or args.recall is not None:
         with store.Store(args.db) as db:
-            async with llm.Client(args.ollama, args.model) as client:
+            async with llm.Client(args.ollama, args.model, think=args.think) as client:
                 try:
                     async with asyncio.timeout(args.timeout or None):
                         if args.approve is not None:
@@ -362,7 +388,7 @@ async def _run(args: argparse.Namespace) -> int:
                     return _gave_up(args.timeout)
                 except llm.LLMError as err:
                     return _fail(err, args)
-    async with llm.Client(args.ollama, args.model) as client:
+    async with llm.Client(args.ollama, args.model, think=args.think) as client:
         try:
             # One deadline for the whole run, whatever it does inside; None
             # means no limit.
@@ -1226,7 +1252,9 @@ async def _write_week(db: store.Store, args: argparse.Namespace, run: store.Run 
             _error(str(err))
             return EXIT_FAILED
         _note(f"resuming run {run.id} in its {run.phase} phase", run=run.id, phase=run.phase)
-    async with llm.Client(args.ollama, run.model if run else args.model) as client:
+    async with llm.Client(
+        args.ollama, run.model if run else args.model, think=args.think
+    ) as client:
         return await _week_ahead(client, db, args, _pace(), run=run, show=False)
 
 
@@ -1304,7 +1332,7 @@ async def _draft_posts(db: store.Store, args: argparse.Namespace, day: date) -> 
     checked against the calls; then each company's versions written and
     checked. Recorded with the run: every version, proposed or held, and the
     issue's text as its draft."""
-    async with llm.Client(args.ollama, args.model) as client:
+    async with llm.Client(args.ollama, args.model, think=args.think) as client:
         run_id = db.start_run(daily.KIND, f"X posts for {day.isoformat()}", client.model)
         calls: list[agent.Call] = []
         spent = 0
